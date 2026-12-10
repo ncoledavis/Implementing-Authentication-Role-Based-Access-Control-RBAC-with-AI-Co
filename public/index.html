@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AuthN/RBAC Demo</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<h1>AuthN &amp; RBAC Demo</h1>
+<p id="status">Not logged in</p>
+<section><h2>Register / Login</h2>
+<input id="email" type="text" placeholder="username / email" autocomplete="username">
+<input id="password" type="password" placeholder="password (10+ chars)" autocomplete="current-password">
+<button id="register">Register</button><button id="login">Login</button><button id="logout">Logout</button></section>
+<section><h2>Endpoints</h2>
+<button data-url="/api/public">Public</button>
+<button data-url="/api/profile">Profile (User)</button>
+<button data-url="/api/admin/users">Admin users (Admin)</button></section>
+<h2>Response</h2><pre id="out"></pre>
+<script src="app.js"></script></body></html>

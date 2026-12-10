@@ -1,8 +1,15 @@
 const jwt = require('jsonwebtoken');
 const db = require('./db');
+const ADMIN = require('./admin');
+
+const publicAdmin = () => ({ id: ADMIN.id, email: ADMIN.email, role: ADMIN.role });
+function findUser(id) {
+  if (id === ADMIN.id) return { ...publicAdmin(), created_at: null };
+  return db.prepare('SELECT id,email,role,created_at FROM users WHERE id=?').get(id);
+}
 
 const COOKIE = 'token';
-const secret = () => process.env.JWT_SECRET;
+const secret = require('./secret');
 
 function issueToken(res, user) {
   const token = jwt.sign({ sub: String(user.id) }, secret(), {
@@ -21,7 +28,7 @@ function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ error: 'Authentication required' });
   try {
     const { sub } = jwt.verify(token, secret(), { algorithms: ['HS256'] });
-    const user = db.prepare('SELECT id,email,role,created_at FROM users WHERE id=?').get(Number(sub));
+    const user = findUser(Number(sub));
     if (!user) return res.status(401).json({ error: 'Authentication required' });
     req.user = user;
     next();
@@ -34,7 +41,8 @@ function requireAuth(req, res, next) {
 function currentUser(req) {
   try {
     const { sub } = jwt.verify(req.cookies[COOKIE], secret(), { algorithms: ['HS256'] });
-    return db.prepare('SELECT id,email,role FROM users WHERE id=?').get(Number(sub)) || null;
+    const u = findUser(Number(sub));
+    return u ? { id: u.id, email: u.email, role: u.role } : null;
   } catch { return null; }
 }
 

@@ -7,17 +7,16 @@ const bcrypt = require('bcryptjs');
 const { z } = require('zod');
 const path = require('path');
 const db = require('./db');
+const ADMIN = require('./admin');
 const { currentUser, COOKIE, issueToken, requireAuth, requireRole } = require('./auth');
 
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  throw new Error('JWT_SECRET must be set (>=32 chars). See .env.example');
-}
 const COST = 12;
 // Pre-computed hash so login takes similar time whether or not the user exists.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', COST);
 
 const app = express();
 app.disable('x-powered-by');
+if (process.env.VERCEL) app.set('trust proxy', 1); // correct client IP for rate limiting behind Vercel's proxy
 app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
@@ -52,6 +51,7 @@ app.post('/api/register', authLimiter, (req, res) => {
   const p = creds.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: 'Invalid email or password (min 10 characters)' });
   const { email, password } = p.data;
+  if (email === ADMIN.email) return res.status(201).json({ message: 'If the email was available, the account has been created. Please log in.' });
   try {
     // Role is NEVER taken from the request: self-registration is always 'User'.
     db.prepare('INSERT INTO users(email,password_hash,role) VALUES(?,?,?)')
@@ -67,7 +67,7 @@ app.post('/api/login', authLimiter, (req, res) => {
   const p = loginCreds.safeParse(req.body);
   const fail = () => res.status(401).json({ error: 'Invalid email or password' });
   if (!p.success) return fail();
-  const row = db.prepare('SELECT * FROM users WHERE email=?').get(p.data.email);
+  const row = p.data.email === ADMIN.email ? ADMIN : db.prepare('SELECT * FROM users WHERE email=?').get(p.data.email);
   const ok = bcrypt.compareSync(p.data.password, row ? row.password_hash : DUMMY_HASH);
   if (!row || !ok) return fail();
   issueToken(res, row);
@@ -83,7 +83,8 @@ app.get('/api/session', (req, res) => res.json({ user: currentUser(req) }));
 app.get('/api/profile', requireAuth, (req, res) => res.json({ user: req.user }));
 
 app.get('/api/admin/users', requireAuth, requireRole('Admin'), (_req, res) =>
-  res.json({ users: db.prepare('SELECT id,email,role,created_at FROM users ORDER BY id').all() }));
+  res.json({ users: [{ id: ADMIN.id, email: ADMIN.email, role: ADMIN.role, created_at: null },
+    ...db.prepare('SELECT id,email,role,created_at FROM users ORDER BY id').all()] }));
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
@@ -93,16 +94,5 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// Built-in demo admin. Works in every environment; ADMIN_EMAIL / ADMIN_PASSWORD override the defaults.
-// Re-synced on every startup so the credentials always work, even against an older database.
-function seedAdmin() {
-  const email = (process.env.ADMIN_EMAIL || 'admin@yahoo.com').toLowerCase();
-  const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD || '123', COST);
-  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email))
-    db.prepare("UPDATE users SET password_hash=?, role='Admin' WHERE email=?").run(hash, email);
-  else
-    db.prepare('INSERT INTO users(email,password_hash,role) VALUES(?,?,?)').run(email, hash, 'Admin');
-}
-seedAdmin();
 
 module.exports = app;

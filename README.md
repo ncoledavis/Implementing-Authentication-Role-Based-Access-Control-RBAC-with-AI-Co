@@ -3,13 +3,13 @@
 ## Run
 ```
 npm install
-cp .env.example .env   # set JWT_SECRET (>=32 chars)
+cp .env.example .env   # optional: set JWT_SECRET (>=32 chars); a demo fallback is used otherwise
 npm start              # http://localhost:3000
 npm test               # 18 automated security/QA tests
 ```
 
 ## Demo admin
-`admin@yahoo.com` / `123` works in every environment (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+`admin@yahoo.com` / `123` is hardcoded in `src/admin.js` (password stored as a bcrypt hash, not plaintext), so it works in every environment without a database.
 This is a deliberately weak, publicly documented demo credential. Do not use it for real data.
 
 ## Endpoints
@@ -27,7 +27,7 @@ This is a deliberately weak, publicly documented demo credential. Do not use it 
 | Server-side enforcement | `requireAuth` + `requireRole('Admin')` middleware. The frontend only displays state. |
 | Role source | Role is read from the DB on every request, never from the token. Registration ignores any `role` field. Admin is seeded from env. |
 | Token safety | HS256 pinned (blocks `alg=none`), 30 min expiry, HttpOnly + SameSite=Strict (+Secure in production) cookie, so JS cannot read it. |
-| Secrets | `JWT_SECRET` from env, app refuses to start without it. `.env` is git-ignored. |
+| Secrets | `JWT_SECRET` from env is used when set. If unset, a built-in **demo-only** fallback in `src/secret.js` is used and a warning is logged. With the fallback, anyone who reads the repo can forge tokens, so set a real secret for anything beyond a demo. |
 | Data exposure | Queries select explicit columns, so `password_hash` is never returned. |
 | Error leakage | Login returns the same 401 for unknown user and wrong password. A dummy bcrypt compare equalizes timing. Register gives a neutral message for duplicate emails. |
 | Other | helmet headers, rate limit on auth routes, zod validation, JSON-only writes, parameterized SQL, generic 500s. |

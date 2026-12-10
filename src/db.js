@@ -1,5 +1,5 @@
 const { DatabaseSync } = require('node:sqlite');
-const db = new DatabaseSync(process.env.DB_FILE || 'app.db');
+const db = new DatabaseSync(process.env.DB_FILE || (process.env.VERCEL ? '/tmp/app.db' : 'app.db'));
 db.exec(`CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,

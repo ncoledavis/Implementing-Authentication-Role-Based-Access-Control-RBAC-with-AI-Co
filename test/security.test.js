@@ -1,7 +1,5 @@
 process.env.JWT_SECRET = 'x'.repeat(48);
 process.env.DB_FILE = ':memory:';
-process.env.ADMIN_EMAIL = 'admin@example.com';
-process.env.ADMIN_PASSWORD = 'AdminPassw0rd!';
 process.env.AUTH_RATE_LIMIT = '1000';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -60,7 +58,7 @@ test('admin endpoint: anon 401, user 403, admin 200', async () => {
   assert.equal((await req('/api/admin/users')).status, 401);
   const u = await login(U.email, U.password);
   assert.equal((await req('/api/admin/users', { cookie: u.cookie })).status, 403);
-  const a = await login('admin@example.com', 'AdminPassw0rd!');
+  const a = await login('admin@yahoo.com', '123');
   const r = await req('/api/admin/users', { cookie: a.cookie });
   assert.equal(r.status, 200); assert.ok(!JSON.stringify(r.json).includes('password'));
 });
@@ -106,4 +104,9 @@ test('empty credentials rejected server-side', async () => {
 });
 test('session endpoint returns null user when logged out (200, no console error)', async () => {
   const x = await req('/api/session'); assert.equal(x.status, 200); assert.equal(x.json.user, null);
+});
+test('hardcoded admin cannot be taken over via registration', async () => {
+  await req('/api/register', { method: 'POST', body: { email: 'admin@yahoo.com', password: 'AttackerPassw0rd!' } });
+  assert.equal((await login('admin@yahoo.com', 'AttackerPassw0rd!')).status, 401);
+  assert.equal(db.prepare("SELECT 1 FROM users WHERE email='admin@yahoo.com'").get(), undefined);
 });

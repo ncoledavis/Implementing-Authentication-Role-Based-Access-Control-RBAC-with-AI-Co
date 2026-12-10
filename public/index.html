@@ -1,14 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AuthN/RBAC Demo</title>
-<link rel="stylesheet" href="style.css"></head><body>
-<h1>AuthN &amp; RBAC Demo</h1>
-<p id="status">Not logged in</p>
-<section><h2>Register / Login</h2>
-<input id="email" type="text" placeholder="username / email" autocomplete="username">
-<input id="password" type="password" placeholder="password (10+ chars)" autocomplete="current-password">
-<button id="register">Register</button><button id="login">Login</button><button id="logout">Logout</button></section>
-<section><h2>Endpoints</h2>
-<button data-url="/api/public">Public</button>
-<button data-url="/api/profile">Profile (User)</button>
-<button data-url="/api/admin/users">Admin users (Admin)</button></section>
-<h2>Response</h2><pre id="out"></pre>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AuthN &amp; RBAC Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">&#128274;</span> AuthN &amp; RBAC Demo</div>
+    <div id="status" class="pill pill-off">Not logged in</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Account</h2>
+      <p class="hint">Register a new user, or log in. Self-registered accounts are always the <b>User</b> role.</p>
+      <div class="fields">
+        <label>Email / username
+          <input id="email" type="text" placeholder="you@example.com" autocomplete="username">
+        </label>
+        <label>Password
+          <input id="password" type="password" placeholder="10+ characters to register" autocomplete="current-password">
+        </label>
+      </div>
+      <div class="actions">
+        <button id="login" class="btn primary">Login</button>
+        <button id="register" class="btn">Register</button>
+        <button id="logout" class="btn ghost">Logout</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Test endpoints</h2>
+      <p class="hint">Each button calls the API. The server decides whether you are allowed in.</p>
+      <div class="endpoints">
+        <button class="btn ep" data-url="/api/public"><span class="tag open">Public</span> /api/public</button>
+        <button class="btn ep" data-url="/api/profile"><span class="tag user">User</span> /api/profile</button>
+        <button class="btn ep" data-url="/api/admin/users"><span class="tag admin">Admin</span> /api/admin/users</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="resp-head"><h2>Response</h2><span id="code" class="code"></span></div>
+      <pre id="out">Nothing yet. Try an endpoint above.</pre>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

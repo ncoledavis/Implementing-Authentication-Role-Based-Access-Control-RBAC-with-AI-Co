@@ -110,3 +110,64 @@ test('hardcoded admin cannot be taken over via registration', async () => {
   assert.equal((await login('admin@yahoo.com', 'AttackerPassw0rd!')).status, 401);
   assert.equal(db.prepare("SELECT 1 FROM users WHERE email='admin@yahoo.com'").get(), undefined);
 });
+
+// ---- Pages ----
+const pageReq = (path, cookie) => fetch(base + path, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
+test('/public page is open', async () => assert.equal((await pageReq('/public')).status, 200));
+test('/profile page: anon 401, user 200', async () => {
+  assert.equal((await pageReq('/profile')).status, 401);
+  const { cookie } = await login(U.email, U.password);
+  assert.equal((await pageReq('/profile', cookie)).status, 200);
+});
+test('/admin page: anon 401, user 403 (and no admin content leaked), admin 200', async () => {
+  assert.equal((await pageReq('/admin')).status, 401);
+  const u = await login(U.email, U.password);
+  const r = await pageReq('/admin', u.cookie);
+  assert.equal(r.status, 403); assert.ok(!(await r.text()).includes('user management'));
+  const a = await login('admin@yahoo.com', '123');
+  assert.equal((await pageReq('/admin', a.cookie)).status, 200);
+});
+test('protected HTML cannot be fetched directly', async () => {
+  for (const p of ['/admin.html', '/views/admin.html', '/profile.html', '/../views/admin.html'])
+    assert.equal((await pageReq(p)).status, 404);
+});
+test('a DB user with role Admin but a different email is still denied', async () => {
+  db.prepare("INSERT INTO users(email,password_hash,role) VALUES('fake@example.com',(SELECT password_hash FROM users WHERE email=?),'Admin')").run(U.email);
+  const f = await login('fake@example.com', U.password);
+  assert.equal(f.status, 200);
+  assert.equal((await pageReq('/admin', f.cookie)).status, 403);
+  assert.equal((await req('/api/admin/users', { cookie: f.cookie })).status, 403);
+});
+
+// ---- Hardcoded 'normal' user ----
+test("built-in 'normal' user: logs in as User, reaches /public and /profile only", async () => {
+  const n = await login('normal', '123');
+  assert.equal(n.status, 200); assert.equal(n.json.user.role, 'User');
+  assert.equal((await pageReq('/public', n.cookie)).status, 200);
+  assert.equal((await pageReq('/profile', n.cookie)).status, 200);
+  assert.equal((await req('/api/profile', { cookie: n.cookie })).json.user.email, 'normal');
+  assert.equal((await pageReq('/admin', n.cookie)).status, 403);
+  assert.equal((await req('/api/admin/users', { cookie: n.cookie })).status, 403);
+});
+test("'normal' with wrong password gets the generic 401", async () => {
+  const x = await login('normal', 'nope'); assert.equal(x.status, 401); assert.equal(x.json.error, 'Invalid email or password');
+});
+test("'normal' cannot be taken over via registration", async () => {
+  await req('/api/register', { method: 'POST', body: { email: 'normal', password: 'AttackerPassw0rd!' } });
+  assert.equal(db.prepare("SELECT 1 FROM users WHERE email='normal'").get(), undefined);
+});
+
+test('register logs the new user in immediately as role User', async () => {
+  const x = await req('/api/register', { method: 'POST', body: { email: 'fresh@example.com', password: 'FreshPassw0rd!' } });
+  assert.equal(x.status, 201); assert.equal(x.json.user.role, 'User');
+  assert.match(x.setCookie, /token=/); assert.match(x.setCookie, /HttpOnly/i);
+  const cookie = x.setCookie.split(';')[0];
+  const p = await req('/api/profile', { cookie });
+  assert.equal(p.status, 200); assert.equal(p.json.user.email, 'fresh@example.com'); assert.equal(p.json.user.role, 'User');
+  assert.equal((await pageReq('/profile', cookie)).status, 200);
+  assert.equal((await pageReq('/admin', cookie)).status, 403);
+});
+test('registering an existing email: 409 and no session issued', async () => {
+  const x = await req('/api/register', { method: 'POST', body: { email: 'fresh@example.com', password: 'AttackerPassw0rd!' } });
+  assert.equal(x.status, 409); assert.equal(x.setCookie, null);
+});

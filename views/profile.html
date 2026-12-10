@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User profile - AuthN &amp; RBAC Demo</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="profile">
+  <header class="top">
+    <div class="brand"><a class="home" href="/"><span class="logo">&#128274;</span> AuthN &amp; RBAC Demo</a></div>
+    <nav class="nav">
+      <a href="/">Home</a><a href="/public">Public</a><a href="/profile">Profile</a><a href="/admin">Admin</a>
+      <button id="logout" class="btn ghost">Logout</button>
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h2>User profile</h2>
+      <p class="hint">Visible to any logged-in user.</p><dl id="info" class="kv"></dl><p id="msg" class="hint"></p>
+    </section>
+  </main>
+  <script src="/page.js"></script>
+</body>
+</html>

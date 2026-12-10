@@ -1,10 +1,12 @@
 const jwt = require('jsonwebtoken');
 const db = require('./db');
 const ADMIN = require('./admin');
+const NORMAL = require('./normal');
+const BUILTIN = [ADMIN, NORMAL];
 
-const publicAdmin = () => ({ id: ADMIN.id, email: ADMIN.email, role: ADMIN.role });
 function findUser(id) {
-  if (id === ADMIN.id) return { ...publicAdmin(), created_at: null };
+  const b = BUILTIN.find((x) => x.id === id);
+  if (b) return { id: b.id, email: b.email, role: b.role, created_at: null };
   return db.prepare('SELECT id,email,role,created_at FROM users WHERE id=?').get(id);
 }
 
@@ -49,4 +51,9 @@ function currentUser(req) {
 const requireRole = (role) => (req, res, next) =>
   req.user && req.user.role === role ? next() : res.status(403).json({ error: 'Forbidden' });
 
-module.exports = { currentUser, COOKIE, issueToken, requireAuth, requireRole };
+// Strictest gate: only the built-in admin account passes (role AND identity are both checked).
+const requireAdminAccount = (req, res, next) =>
+  req.user && req.user.role === 'Admin' && req.user.email === ADMIN.email
+    ? next() : res.status(403).json({ error: 'Forbidden' });
+
+module.exports = { requireAdminAccount, currentUser, COOKIE, issueToken, requireAuth, requireRole };

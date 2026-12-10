@@ -25,8 +25,7 @@ async function refresh() {
   $('status').textContent = u ? `${u.email} \u00b7 ${u.role}` : 'Not logged in';
   $('status').className = 'pill ' + (!u ? 'pill-off' : u.role === 'Admin' ? 'pill-admin' : 'pill-user');
 }
-$('register').onclick = () => { const c = validated(true); if (c) call('/api/register', 'POST', c); };
+$('register').onclick = async () => { const c = validated(true); if (!c) return; await call('/api/register', 'POST', c); refresh(); };
 $('login').onclick = async () => { const c = validated(); if (!c) return; await call('/api/login', 'POST', c); refresh(); };
 $('logout').onclick = async () => { await call('/api/logout', 'POST', {}); refresh(); };
-document.querySelectorAll('[data-url]').forEach(b => b.onclick = () => call(b.dataset.url));
 refresh();

@@ -32,18 +32,18 @@
     </section>
 
     <section class="card">
-      <h2>Test endpoints</h2>
-      <p class="hint">Each button calls the API. The server decides whether you are allowed in.</p>
+      <h2>Pages</h2>
+      <p class="hint">Each page is guarded by the server. Try them logged out, as a User, and as the admin.</p>
       <div class="endpoints">
-        <button class="btn ep" data-url="/api/public"><span class="tag open">Public</span> /api/public</button>
-        <button class="btn ep" data-url="/api/profile"><span class="tag user">User</span> /api/profile</button>
-        <button class="btn ep" data-url="/api/admin/users"><span class="tag admin">Admin</span> /api/admin/users</button>
+        <a class="btn ep" href="/public"><span class="tag open">Public</span> /public</a>
+        <a class="btn ep" href="/profile"><span class="tag user">User</span> /profile</a>
+        <a class="btn ep" href="/admin"><span class="tag admin">Admin</span> /admin <span class="hint">admin@yahoo.com only</span></a>
       </div>
     </section>
 
     <section class="card">
       <div class="resp-head"><h2>Response</h2><span id="code" class="code"></span></div>
-      <pre id="out">Nothing yet. Try an endpoint above.</pre>
+      <pre id="out">Nothing yet. Login, register and logout results appear here.</pre>
     </section>
   </main>
   <script src="app.js"></script>

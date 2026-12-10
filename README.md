@@ -29,7 +29,7 @@ This is a deliberately weak, publicly documented demo credential. Do not use it 
 | Token safety | HS256 pinned (blocks `alg=none`), 30 min expiry, HttpOnly + SameSite=Strict (+Secure in production) cookie, so JS cannot read it. |
 | Secrets | `JWT_SECRET` from env is used when set. If unset, a built-in **demo-only** fallback in `src/secret.js` is used and a warning is logged. With the fallback, anyone who reads the repo can forge tokens, so set a real secret for anything beyond a demo. |
 | Data exposure | Queries select explicit columns, so `password_hash` is never returned. |
-| Error leakage | Login returns the same 401 for unknown user and wrong password. A dummy bcrypt compare equalizes timing. Register gives a neutral message for duplicate emails. |
+| Error leakage | Login returns the same 401 for unknown user and wrong password. A dummy bcrypt compare equalizes timing. Register auto-logs-in the new User; a duplicate email returns 409 and never issues a session. |
 | Other | helmet headers, rate limit on auth routes, zod validation, JSON-only writes, parameterized SQL, generic 500s. |
 
 ## Manual QA matrix

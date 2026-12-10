@@ -3,10 +3,14 @@
 ## Run
 ```
 npm install
-cp .env.example .env   # set JWT_SECRET (>=32 chars) and ADMIN_PASSWORD
+cp .env.example .env   # set JWT_SECRET (>=32 chars)
 npm start              # http://localhost:3000
 npm test               # 18 automated security/QA tests
 ```
+
+## Demo admin
+`admin@yahoo.com` / `123` works in every environment (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+This is a deliberately weak, publicly documented demo credential. Do not use it for real data.
 
 ## Endpoints
 | Route | Access |
